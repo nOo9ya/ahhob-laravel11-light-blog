@@ -1,0 +1,50 @@
+# .docker/php/Dockerfile.prod.dev
+FROM php:8.3-fpm-alpine
+
+# 개발에 필요한 패키지 설치
+RUN apk add --no-cache \
+    git \
+    curl \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    zip \
+    unzip \
+    nodejs \
+    npm \
+    $PHPIZE_DEPS
+
+# PHP 확장 설치 (개발용 - Xdebug 포함)
+RUN docker-php-ext-install \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    opcache
+
+# Redis 및 Xdebug 설치
+RUN pecl install redis xdebug \
+    && docker-php-ext-enable redis xdebug
+
+# Composer 설치
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# PHP 설정 파일 복사 (상대 경로 수정)
+COPY ../.docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY ../.docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY ../.docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+
+# 작업 디렉터리 설정
+WORKDIR /var/www/html
+
+# 권한 설정
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html
+
+USER www-data
+
+EXPOSE 9000
+
+CMD ["php-fpm"]

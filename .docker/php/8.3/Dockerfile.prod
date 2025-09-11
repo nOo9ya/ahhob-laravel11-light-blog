@@ -1,0 +1,115 @@
+# .docker/php/8.3/Dockerfile.prod
+# 멀티스테이지 빌드 -# .docker/php/8.3/Dockerfile.dev
+FROM php:8.3-fpm-alpine
+
+# 개발에 필요한 패키지 설치
+RUN apk add --no-cache \
+    git \
+    curl \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    zip \
+    unzip \
+    nodejs \
+    npm \
+    $PHPIZE_DEPS
+
+# PHP 확장 설치 (개발용 - Xdebug 포함)
+RUN docker-php-ext-install \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    opcache
+
+# Redis 및 Xdebug 설치
+RUN pecl install redis xdebug \
+    && docker-php-ext-enable redis xdebug
+
+# Composer 설치
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# PHP 설정 파일 복사
+COPY .docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY .docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY .docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+
+# 작업 디렉터리 설정
+WORKDIR /var/www/html
+
+# 권한 설정
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html
+
+USER www-data
+
+EXPOSE 9000
+
+CMD ["php-fpm"]
+
+# .docker/php/8.3/Dockerfile.prod
+# 멀티스테이지 빌드 - Composer 의존성
+FROM composer:2 AS composer-stage
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+
+# 멀티스테이지 빌드 - Node.js 빌드
+FROM node:18-alpine AS node-stage
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+
+# 프로덕션 스테이지
+FROM php:8.3-fpm-alpine
+
+# 시스템 패키지 설치 (최소한)
+RUN apk add --no-cache \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    && docker-php-ext-install \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    opcache \
+    && pecl install redis apcu \
+    && docker-php-ext-enable redis apcu \
+    && rm -rf /var/cache/apk/* /tmp/* /var/tmp/*
+
+# 설정 파일 복사
+COPY .docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY .docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY .docker/php/php-fpm.conf /usr/local/etc/php-fpm.d/www.conf
+
+# 애플리케이션 복사
+WORKDIR /var/www/html
+COPY --from=composer-stage /app/vendor ./vendor
+COPY --from=node-stage /app/public/build ./public/build
+COPY . .
+
+# Laravel 최적화
+RUN php artisan config:cache \
+    && php artisan route:cache \
+    && php artisan view:cache \
+    && php artisan event:cache \
+    && php artisan optimize
+
+# 권한 설정
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html/storage \
+    && chmod -R 755 /var/www/html/bootstrap/cache
+
+USER www-data
+
+EXPOSE 9000
+
+CMD ["php-fpm"]
