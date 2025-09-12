@@ -1,115 +1,112 @@
 # .docker/php/8.3/Dockerfile.prod
-# 멀티스테이지 빌드 -# .docker/php/8.3/Dockerfile.dev
-FROM php:8.3-fpm-alpine
+# Production-optimized Laravel Dockerfile for 1GB memory environments
+# Multi-stage build for optimal image size and security
 
-# 개발에 필요한 패키지 설치
-RUN apk add --no-cache \
-    git \
-    curl \
-    libpng-dev \
-    oniguruma-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    nodejs \
-    npm \
-    $PHPIZE_DEPS
-
-# PHP 확장 설치 (개발용 - Xdebug 포함)
-RUN docker-php-ext-install \
-    pdo_mysql \
-    mbstring \
-    exif \
-    pcntl \
-    bcmath \
-    gd \
-    opcache
-
-# Redis 및 Xdebug 설치
-RUN pecl install redis xdebug \
-    && docker-php-ext-enable redis xdebug
-
-# Composer 설치
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# PHP 설정 파일 복사
-COPY .docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
-COPY .docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
-COPY .docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
-
-# 작업 디렉터리 설정
-WORKDIR /var/www/html
-
-# 권한 설정
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html
-
-USER www-data
-
-EXPOSE 9000
-
-CMD ["php-fpm"]
-
-# .docker/php/8.3/Dockerfile.prod
-# 멀티스테이지 빌드 - Composer 의존성
+# =====================================
+# Stage 1: Composer Dependencies
+# =====================================
 FROM composer:2 AS composer-stage
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+WORKDIR /tmp
+COPY laravel/composer.json laravel/composer.lock ./
+RUN composer install \
+    --no-dev \
+    --optimize-autoloader \
+    --no-scripts \
+    --no-interaction \
+    --prefer-dist
 
-# 멀티스테이지 빌드 - Node.js 빌드
+# =====================================
+# Stage 2: Node.js Build
+# =====================================
 FROM node:18-alpine AS node-stage
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --only=production
-COPY . .
+WORKDIR /tmp
+COPY laravel/package.json ./
+# Install all dependencies including devDependencies for build
+RUN npm install && npm cache clean --force
+
+# Copy source files needed for build
+COPY laravel/resources ./resources/
+COPY laravel/vite.config.js laravel/tailwind.config.js laravel/postcss.config.js ./
 RUN npm run build
 
-# 프로덕션 스테이지
+# =====================================
+# Stage 3: Runtime Production Image
+# =====================================
 FROM php:8.3-fpm-alpine
 
-# 시스템 패키지 설치 (최소한)
+# Set production environment
+ENV APP_ENV=production
+ENV APP_DEBUG=false
+
+# Install system dependencies with minimal footprint
 RUN apk add --no-cache \
+    supervisor \
     libpng-dev \
     oniguruma-dev \
     libxml2-dev \
-    && docker-php-ext-install \
-    pdo_mysql \
-    mbstring \
-    exif \
-    pcntl \
-    bcmath \
-    gd \
-    opcache \
+    libzip-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    autoconf \
+    g++ \
+    make \
+    $PHPIZE_DEPS \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_mysql \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        gd \
+        opcache \
+        zip \
     && pecl install redis apcu \
     && docker-php-ext-enable redis apcu \
+    && apk del --no-cache $PHPIZE_DEPS autoconf g++ make \
     && rm -rf /var/cache/apk/* /tmp/* /var/tmp/*
 
-# 설정 파일 복사
-COPY .docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
-COPY .docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
-COPY .docker/php/php-fpm.conf /usr/local/etc/php-fpm.d/www.conf
+# Copy optimized configuration files
+COPY .docker/php/php-prod.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY .docker/php/opcache-prod.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY .docker/php/php-fpm-prod.conf /usr/local/etc/php-fpm.d/www.conf
+COPY .docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-# 애플리케이션 복사
+# Create application directory with proper ownership
 WORKDIR /var/www/html
-COPY --from=composer-stage /app/vendor ./vendor
-COPY --from=node-stage /app/public/build ./public/build
-COPY . .
+RUN chown -R www-data:www-data /var/www/html
 
-# Laravel 최적화
-RUN php artisan config:cache \
+# Copy application files
+COPY --chown=www-data:www-data laravel/ .
+COPY --chown=www-data:www-data --from=composer-stage /tmp/vendor ./vendor
+COPY --chown=www-data:www-data --from=node-stage /tmp/public/build ./public/build
+
+# Copy production environment file
+COPY --chown=www-data:www-data laravel/.env.production .env
+
+# Create required directories with proper permissions
+RUN mkdir -p storage/framework/{sessions,views,cache,testing} \
+    && mkdir -p storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 755 storage bootstrap/cache
+
+# Laravel optimizations (run as www-data)
+USER www-data
+RUN rm -f bootstrap/cache/packages.php bootstrap/cache/services.php \
+    && php artisan package:discover --ansi \
+    && php artisan config:cache \
     && php artisan route:cache \
     && php artisan view:cache \
-    && php artisan event:cache \
-    && php artisan optimize
+    && php artisan event:cache
 
-# 권한 설정
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html/storage \
-    && chmod -R 755 /var/www/html/bootstrap/cache
+# Switch back to root for supervisor
+USER root
 
-USER www-data
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD php artisan schedule:list || exit 1
 
 EXPOSE 9000
 
-CMD ["php-fpm"]
+# Use exec form for proper signal handling
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

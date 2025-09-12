@@ -1,29 +1,66 @@
-version: '3.8'
-
 services:
+  # Permission setup container - runs once and exits
+  init-permissions:
+    image: alpine:latest
+    container_name: init-permissions-prod
+    volumes:
+      - ./.logs:/logs
+      - ./.data:/data
+    command: >
+      sh -c "
+        echo 'Setting up directory permissions...' &&
+        mkdir -p /logs/mariadb /logs/nginx /logs/supervisor /logs/php /logs/redis &&
+        mkdir -p /data/mariadb /data/redis &&
+        chown -R 999:999 /logs/mariadb /data/mariadb &&
+        chown -R 82:82 /logs/supervisor /logs/php &&
+        chown -R 101:101 /logs/nginx &&
+        chown -R 999:999 /logs/redis /data/redis &&
+        chmod -R 755 /logs /data &&
+        echo 'Permissions setup completed successfully!'
+      "
+    restart: "no"
+
   app:
     build:
-      context: ./laravel
-      dockerfile: ../.docker/php/Dockerfile.prod.dev.prod
-    image: ghcr.io/${GITHUB_REPOSITORY}/laravel-blog:latest
+      context: .
+      dockerfile: .docker/php/8.3/Dockerfile.prod
+      args:
+        - APP_ENV=production
     container_name: laravel-blog-prod
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+        reservations:
+          memory: 256M
+          cpus: "0.5"
     environment:
       - APP_ENV=production
       - DB_HOST=mariadb
       - REDIS_HOST=redis
     volumes:
-      - storage_data:/var/www/html/storage
-      - bootstrap_cache:/var/www/html/bootstrap/cache
+      - ./laravel/storage:/var/www/html/storage
+      - ./laravel/bootstrap/cache:/var/www/html/bootstrap/cache
+      - ./.logs/supervisor:/var/log/supervisor
+      - ./.logs/php:/var/log
     env_file:
       - .env.production
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "30"
     networks:
-      - blog-prod-network
+      - laravel-blog-network
     depends_on:
-      - mariadb
-      - redis
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "php", "artisan", "schedule:list"]
+      test: ["CMD", "php", "-f", "/var/www/html/artisan", "schedule:list"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -33,130 +70,144 @@ services:
     image: nginx:alpine
     container_name: nginx-prod
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+        reservations:
+          memory: 32M
+          cpus: "0.1"
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./.docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./.docker/nginx/sites/production.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./.docker/ssl:/etc/ssl/certs:ro
-      - static_assets:/var/www/html/public:ro
+      - ./.docker/ssl:/etc/letsencrypt:ro
+      - ./laravel/public:/var/www/html/public:ro
+      - ./.logs/nginx:/var/log/nginx
     networks:
-      - blog-prod-network
+      - laravel-blog-network
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "15"
     healthcheck:
       test: ["CMD", "nginx", "-t"]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 30s
 
   mariadb:
     image: mariadb:10.11-jammy
     container_name: mariadb-prod
+    depends_on:
+      init-permissions:
+        condition: service_completed_successfully
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+        reservations:
+          memory: 128M
+          cpus: "0.25"
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}
       MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_INITDB_SKIP_TZINFO: 1
     volumes:
-      - ./.databases/mariadb/data:/var/lib/mysql
+      - ./.data/mariadb/data:/var/lib/mysql
       - ./.docker/mariadb/my.cnf:/etc/mysql/mariadb.conf.d/99-custom.cnf:ro
-      - ./.databases/backups:/backups
+      - ./.data/backups:/backups
+      - ./.logs/mariadb:/var/log/mysql
     networks:
-      - blog-prod-network
+      - laravel-blog-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "15"
     command: >
-      --innodb-buffer-pool-size=128M
-      --innodb-log-file-size=32M
-      --max-connections=50
-      --table-open-cache=100
-      --query-cache-size=16M
+      --innodb-buffer-pool-size=96M
+      --innodb-log-file-size=16M
+      --innodb-log-buffer-size=4M
+      --max-connections=30
+      --table-open-cache=64
+      --query-cache-size=8M
+      --query-cache-limit=1M
+      --thread-cache-size=8
+      --sort-buffer-size=512K
+      --read-buffer-size=256K
+      --read-rnd-buffer-size=256K
       --slow-query-log=1
       --slow-query-log-file=/var/log/mysql/slow.log
       --long-query-time=2
+      --log-queries-not-using-indexes=1
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 60s
 
   redis:
     image: redis:7-alpine
     container_name: redis-prod
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+        reservations:
+          memory: 64M
+          cpus: "0.1"
     command: >
       redis-server
       --maxmemory 64mb
       --maxmemory-policy allkeys-lru
+      --tcp-keepalive 300
+      --timeout 300
       --save ""
       --appendonly no
+      --databases 4
+      --tcp-backlog 128
     volumes:
-      - ./.databases/redis/data:/data
+      - ./.data/redis/data:/data
+      - ./.logs/redis:/var/log/redis
     networks:
-      - blog-prod-network
+      - laravel-blog-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "10"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 30s
 
-  scheduler:
-    build:
-      context: ./laravel
-      dockerfile: ../.docker/php/Dockerfile.prod.dev.prod
-    image: ghcr.io/${GITHUB_REPOSITORY}/laravel-blog:latest
-    container_name: laravel-scheduler
-    restart: unless-stopped
-    environment:
-      - APP_ENV=production
-      - DB_HOST=mariadb
-      - REDIS_HOST=redis
-    volumes:
-      - storage_data:/var/www/html/storage
-      - bootstrap_cache:/var/www/html/bootstrap/cache
-    env_file:
-      - .env.production
-    networks:
-      - blog-prod-network
-    depends_on:
-      - mariadb
-      - redis
-    command: >
-      sh -c "while true; do
-        php artisan schedule:run --verbose --no-interaction &
-        sleep 60
-      done"
 
-  queue-worker:
-    build:
-      context: ./laravel
-      dockerfile: ../.docker/php/Dockerfile.prod.dev.prod
-    image: ghcr.io/${GITHUB_REPOSITORY}/laravel-blog:latest
-    container_name: laravel-queue
-    restart: unless-stopped
-    environment:
-      - APP_ENV=production
-      - DB_HOST=mariadb
-      - REDIS_HOST=redis
-    volumes:
-      - storage_data:/var/www/html/storage
-      - bootstrap_cache:/var/www/html/bootstrap/cache
-    env_file:
-      - .env.production
-    networks:
-      - blog-prod-network
-    depends_on:
-      - mariadb
-      - redis
-    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
-
+  # Cloudflare DNS 챌린지를 사용하는 Certbot (와일드카드 인증서 지원)
   certbot:
     image: certbot/dns-cloudflare:latest
     container_name: certbot-ssl
     volumes:
       - ./.docker/ssl:/etc/letsencrypt
       - ./.docker/certbot/cloudflare.ini:/cloudflare.ini:ro
+      - ./.logs/certbot:/var/log/letsencrypt
     command: >
       certonly --dns-cloudflare
       --dns-cloudflare-credentials /cloudflare.ini
@@ -166,11 +217,24 @@ services:
     profiles:
       - ssl-init
 
-volumes:
-  storage_data:
-  bootstrap_cache:
-  static_assets:
+  # AWS Route53 DNS 챌린지를 사용하는 Certbot (와일드카드 인증서 지원)
+  # 사용하지 않음 - 주석처리
+  # certbot-route53:
+  #   image: certbot/dns-route53:latest
+  #   container_name: certbot-route53-ssl
+  #   volumes:
+  #     - ./.docker/ssl:/etc/letsencrypt
+  #     - ./.docker/certbot/route53.ini:/route53.ini:ro
+  #   command: >
+  #     certonly --dns-route53
+  #     --dns-route53-credentials /route53.ini
+  #     --email ${SSL_EMAIL}
+  #     --agree-tos --no-eff-email
+  #     -d ${DOMAIN} -d *.${DOMAIN}
+  #   profiles:
+  #     - ssl-init-route53
+
 
 networks:
-  blog-prod-network:
+  laravel-blog-network:
     driver: bridge

@@ -1,0 +1,82 @@
+# ========================================
+# AWS Route53 API 자격 증명 파일
+# Let's Encrypt DNS 챌린지용
+# ========================================
+
+# 🔧 설정 방법:
+# 1. 이 파일을 route53.ini로 복사
+#    cp route53.ini.example route53.ini
+#
+# 2. 파일 권한 설정 (보안상 필수!)
+#    chmod 600 route53.ini
+#
+# 3. 아래 AWS 자격 증명을 입력 (주석 # 제거 후)
+
+# ========================================
+# 📋 AWS IAM 사용자 생성 방법:
+# ========================================
+# 1. AWS Console → IAM → Users → Create User
+# 2. 사용자명: certbot-ssl (원하는 이름)
+# 3. Access type: Programmatic access 선택
+# 4. 권한 정책 생성:
+#    {
+#        "Version": "2012-10-17",
+#        "Statement": [
+#            {
+#                "Effect": "Allow",
+#                "Action": [
+#                    "route53:ListHostedZones",
+#                    "route53:ChangeResourceRecordSets"
+#                ],
+#                "Resource": "*"
+#            }
+#        ]
+#    }
+# 5. 액세스 키 ID와 시크릿 키를 안전하게 보관
+
+# ========================================
+# 🔑 AWS 자격 증명 입력:
+# ========================================
+# 아래 세 줄의 주석(#)을 제거하고 실제 값을 입력하세요
+
+# AWS 액세스 키 ID (필수)
+# aws_access_key_id = AKIAIOSFODNN7EXAMPLE
+
+# AWS 시크릿 액세스 키 (필수)  
+# aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+
+# AWS 리전 (선택사항, 기본값: us-east-1)
+# 한국 리전을 사용하는 경우:
+# aws_region = ap-northeast-2
+
+# ========================================
+# 🚀 SSL 인증서 발급 방법:
+# ========================================
+# 단일 도메인 + 와일드카드 인증서 발급:
+# make ssl-init-route53
+#
+# 또는 직접 명령어:
+# docker-compose -f docker-compose.production.yml \
+#   --env-file .env.production \
+#   --profile ssl-init-route53 up certbot-route53
+#
+# 발급되는 인증서:
+# - ahhob.com
+# - *.ahhob.com (모든 서브도메인)
+
+# ========================================
+# 💰 예상 비용 (월간):
+# ========================================
+# - 호스팅 영역: $0.50
+# - DNS 쿼리: ~$0.10 (소규모 사이트)
+# - API 요청: ~$0.01
+# - 총계: 약 $0.61/월
+
+# ========================================
+# ⚠️ 주의사항:
+# ========================================
+# 1. 이 파일은 절대 Git에 커밋하지 마세요!
+# 2. 파일 권한은 반드시 600으로 설정하세요
+# 3. IAM 사용자에는 최소 권한만 부여하세요
+# 4. 액세스 키는 주기적으로 교체하세요
+# 5. Route53에 도메인이 등록되어 있어야 합니다
