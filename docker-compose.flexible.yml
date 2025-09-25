@@ -1,0 +1,144 @@
+services:
+  # 권한 초기화 컨테이너 (한 번 실행 후 종료)
+  init-permissions:
+    image: alpine:latest
+    container_name: init-permissions-flexible
+    volumes:
+      - ./.logs:/logs
+      - ./.data:/data
+      - ./laravel:/laravel
+    environment:
+      - USER_ID=${USER_ID:-1000}
+      - GROUP_ID=${GROUP_ID:-1000}
+    command: >
+      sh -c "
+        echo '🔧 권한 설정 시작: USER_ID=$${USER_ID}, GROUP_ID=$${GROUP_ID}' &&
+
+        # 로그 및 데이터 디렉토리 생성
+        mkdir -p /logs/mariadb /logs/nginx /logs/supervisor /logs/php /logs/redis &&
+        mkdir -p /data/mariadb /data/redis &&
+
+        # Laravel 디렉토리 권한 설정 (호스트 사용자와 동일)
+        chown -R $${USER_ID}:$${GROUP_ID} /laravel/storage /laravel/bootstrap/cache 2>/dev/null || true &&
+        chmod -R 755 /laravel/storage /laravel/bootstrap/cache 2>/dev/null || true &&
+
+        # 서비스별 로그 디렉토리 권한 설정
+        chown -R 999:999 /logs/mariadb /data/mariadb &&
+        chown -R $${USER_ID}:$${GROUP_ID} /logs/supervisor /logs/php &&
+        chown -R 101:101 /logs/nginx &&
+        chown -R 999:999 /logs/redis /data/redis &&
+        chmod -R 755 /logs /data &&
+
+        echo '✅ 권한 설정 완료!'
+      "
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: .docker/php/8.3/Dockerfile.flexible
+      args:
+        - USER_ID=${USER_ID:-1000}
+        - GROUP_ID=${GROUP_ID:-1000}
+        - USER_NAME=${USER_NAME:-appuser}
+        - GROUP_NAME=${GROUP_NAME:-appuser}
+    container_name: laravel-blog-flexible
+    restart: unless-stopped
+    working_dir: /var/www/html
+    depends_on:
+      - init-permissions
+      - mariadb
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 640M
+          cpus: "1.5"
+        reservations:
+          memory: 320M
+          cpus: "0.75"
+    environment:
+      - APP_ENV=local
+      - DB_HOST=mariadb
+      - REDIS_HOST=redis
+      - XDEBUG_MODE=debug
+      - XDEBUG_CONFIG=client_host=host.docker.internal
+      - PHP_IDE_CONFIG=serverName=laravel-blog
+      - USER_ID=${USER_ID:-1000}
+      - GROUP_ID=${GROUP_ID:-1000}
+    volumes:
+      - ./laravel:/var/www/html
+      - ./.logs/supervisor:/var/log/supervisor
+      - ./.logs/php:/var/log
+    networks:
+      - laravel-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-blog-flexible
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+        reservations:
+          memory: 64M
+          cpus: "0.25"
+    volumes:
+      - ./laravel:/var/www/html
+      - ./.docker/nginx/default-dev.conf:/etc/nginx/conf.d/default.conf
+      - ./.logs/nginx:/var/log/nginx
+    depends_on:
+      - app
+    networks:
+      - laravel-network
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: mariadb-blog-flexible
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+        reservations:
+          memory: 128M
+          cpus: "0.5"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-laravel_root_2024}
+      MYSQL_DATABASE: ${DB_DATABASE:-laravel_blog_dev}
+      MYSQL_USER: ${DB_USERNAME:-laravel_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-laravel_password_2024}
+    volumes:
+      - ./.data/mariadb:/var/lib/mysql
+      - ./.docker/mariadb/init:/docker-entrypoint-initdb.d
+      - ./.logs/mariadb:/var/log/mysql
+    networks:
+      - laravel-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-blog-flexible
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.5"
+        reservations:
+          memory: 32M
+          cpus: "0.25"
+    command: redis-server --appendonly yes --protected-mode no
+    volumes:
+      - ./.data/redis:/data
+      - ./.logs/redis:/var/log
+    networks:
+      - laravel-network
+
+networks:
+  laravel-network:
+    driver: bridge

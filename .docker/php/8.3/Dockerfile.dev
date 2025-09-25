@@ -1,50 +1,82 @@
-# .docker/php/Dockerfile.prod.dev
+# .docker/php/8.3/Dockerfile.dev
+# Development-optimized Laravel Dockerfile with debugging capabilities
+# Designed for local development with hot-reloading and debugging tools
+
 FROM php:8.3-fpm-alpine
 
-# 개발에 필요한 패키지 설치
+# Set development environment
+ENV APP_ENV=local
+ENV APP_DEBUG=true
+ENV XDEBUG_MODE=debug
+ENV XDEBUG_CONFIG=client_host=host.docker.internal
+
+# Install development dependencies
 RUN apk add --no-cache \
+    supervisor \
     git \
     curl \
+    unzip \
     libpng-dev \
     oniguruma-dev \
     libxml2-dev \
-    zip \
-    unzip \
-    nodejs \
-    npm \
+    libzip-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    autoconf \
+    g++ \
+    make \
+    linux-headers \
     $PHPIZE_DEPS
 
-# PHP 확장 설치 (개발용 - Xdebug 포함)
-RUN docker-php-ext-install \
-    pdo_mysql \
-    mbstring \
-    exif \
-    pcntl \
-    bcmath \
-    gd \
-    opcache
+# Configure and install PHP extensions
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_mysql \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        gd \
+        opcache \
+        zip
 
-# Redis 및 Xdebug 설치
+# Install PECL extensions for development
 RUN pecl install redis xdebug \
-    && docker-php-ext-enable redis xdebug
+    && docker-php-ext-enable redis xdebug \
+    && rm -rf /tmp/pear
 
-# Composer 설치
+# Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# PHP 설정 파일 복사 (상대 경로 수정)
-COPY ../.docker/php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
-COPY ../.docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
-COPY ../.docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+# Copy development-optimized configuration files
+COPY .docker/php/php-dev.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY .docker/php/opcache-dev.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY .docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+COPY .docker/php/php-fpm-dev.conf /usr/local/etc/php-fpm.d/www.conf
+COPY .docker/supervisor/supervisord-dev.conf /etc/supervisor/conf.d/supervisord.conf
 
-# 작업 디렉터리 설정
+# Create application directory with proper ownership
 WORKDIR /var/www/html
+RUN chown -R www-data:www-data /var/www/html
 
-# 권한 설정
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html
+# Copy Laravel application files
+COPY --chown=www-data:www-data laravel/ .
 
-USER www-data
+# Copy development environment file
+COPY --chown=www-data:www-data laravel/.env .env
+
+# Create required directories with proper permissions
+RUN mkdir -p /var/log \
+    && mkdir -p storage/framework/{sessions,views,cache,testing} \
+    && mkdir -p storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache /var/log \
+    && chmod -R 755 storage bootstrap/cache /var/log
+
+# Health check for development
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD php-fpm -t || exit 1
 
 EXPOSE 9000
 
-CMD ["php-fpm"]
+# Use exec form for proper signal handling
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

@@ -1,0 +1,104 @@
+# .docker/php/8.3/Dockerfile.flexible
+# 환경변수 기반 유연한 사용자 권한 설정 Dockerfile
+# WSL, AWS, Azure, Oracle Cloud 등 모든 환경 지원
+
+FROM php:8.3-fpm-alpine
+
+# 동적 사용자/그룹 ID 설정 (기본값: 현재 호스트 사용자와 동일)
+ARG USER_ID=1000
+ARG GROUP_ID=1000
+ARG USER_NAME=appuser
+ARG GROUP_NAME=appuser
+
+ENV USER_ID=${USER_ID}
+ENV GROUP_ID=${GROUP_ID}
+ENV USER_NAME=${USER_NAME}
+ENV GROUP_NAME=${GROUP_NAME}
+
+# 개발 환경 설정
+ENV APP_ENV=local
+ENV APP_DEBUG=true
+ENV XDEBUG_MODE=debug
+ENV XDEBUG_CONFIG=client_host=host.docker.internal
+
+# 시스템 의존성 설치
+RUN apk add --no-cache \
+    supervisor \
+    git \
+    curl \
+    unzip \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    libzip-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    autoconf \
+    g++ \
+    make \
+    linux-headers \
+    shadow \
+    $PHPIZE_DEPS
+
+# 기존 www-data 사용자/그룹 제거 (오류 무시)
+RUN deluser --remove-home www-data 2>/dev/null || true && \
+    delgroup www-data 2>/dev/null || true
+
+# 새 사용자/그룹 생성 (호스트와 동일한 UID/GID)
+RUN addgroup -g ${GROUP_ID} ${GROUP_NAME} && \
+    adduser -D -s /bin/sh -G ${GROUP_NAME} -u ${USER_ID} ${USER_NAME}
+
+# PHP 확장 설치
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_mysql \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        gd \
+        opcache \
+        zip
+
+# PECL 확장 설치
+RUN pecl install redis xdebug \
+    && docker-php-ext-enable redis xdebug \
+    && rm -rf /tmp/pear
+
+# Composer 설치
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# PHP 설정 파일 복사
+COPY .docker/php/php-dev.ini /usr/local/etc/php/conf.d/99-custom.ini
+COPY .docker/php/opcache-dev.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY .docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+
+# PHP-FPM 설정에서 사용자 동적 설정
+RUN sed -i "s/user = www-data/user = ${USER_NAME}/g" /usr/local/etc/php-fpm.d/www.conf && \
+    sed -i "s/group = www-data/group = ${GROUP_NAME}/g" /usr/local/etc/php-fpm.d/www.conf
+
+# Supervisor 설정 복사
+COPY .docker/supervisor/supervisord-dev.conf /etc/supervisor/conf.d/supervisord.conf
+
+# 작업 디렉토리 설정 및 권한 부여
+WORKDIR /var/www/html
+RUN chown -R ${USER_ID}:${GROUP_ID} /var/www/html
+
+# 필요한 디렉토리 생성 및 권한 설정
+RUN mkdir -p /var/log \
+    && mkdir -p storage/framework/{sessions,views,cache,testing} \
+    && mkdir -p storage/logs bootstrap/cache \
+    && chown -R ${USER_ID}:${GROUP_ID} storage bootstrap/cache /var/log \
+    && chmod -R 755 storage bootstrap/cache /var/log
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD php-fpm -t || exit 1
+
+EXPOSE 9000
+
+# 동적 사용자로 실행
+USER ${USER_ID}:${GROUP_ID}
+
+# Supervisor 실행
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

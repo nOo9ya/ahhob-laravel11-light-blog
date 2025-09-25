@@ -1,9 +1,14 @@
 # Docker-related data volumes
-/.data/
+/.data
+/.logs
+/docs
 
 # IDE and editor configuration
-/.idea/
-.vscode/
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
 *.suo
 *.ntvs*
 *.njsproj
@@ -18,23 +23,4 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-
-# Dependencies
-/node_modules/
-/vendor/
-
-# Logs and build artifacts
-*.log
-npm-debug.log*
-yarn-error.log
-
-# Laravel files in src directory
-# These are typically handled by Laravel's own .gitignore,
-# but added here for completeness at the root level.
-/src/bootstrap/cache/*.php
-/src/storage/app/
-/src/storage/framework/
-/src/storage/logs/
-/src/public/storage
-/src/vendor/
-/src/.env
+!.env.*.example

@@ -1,0 +1,89 @@
+# Laravel Blog 로그 로테이션 설정
+# 각 서비스별 로그 파일들에 대한 로테이션 규칙
+
+# Nginx 로그
+/.logs/nginx/*.log {
+    daily
+    missingok
+    rotate 180
+    compress
+    delaycompress
+    notifempty
+    create 0644 www-data www-data
+    sharedscripts
+    postrotate
+        # Nginx 로그 로테이션 후 reload 신호 전송
+        if [ -f /var/run/nginx.pid ]; then
+            kill -USR1 `cat /var/run/nginx.pid`
+        fi
+    endscript
+}
+
+# MariaDB 로그
+/.logs/mariadb/*.log {
+    daily
+    missingok
+    rotate 180
+    compress
+    delaycompress
+    notifempty
+    create 0640 mysql mysql
+    sharedscripts
+    postrotate
+        # MariaDB 로그 테이블 플러시
+        if [ -x /usr/bin/mysqladmin ]; then
+            /usr/bin/mysqladmin flush-logs
+        fi
+    endscript
+}
+
+# Redis 로그
+/.logs/redis/*.log {
+    daily
+    missingok
+    rotate 180
+    compress
+    delaycompress
+    notifempty
+    create 0644 redis redis
+}
+
+# Supervisor 로그
+/.logs/supervisor/*.log {
+    daily
+    missingok
+    rotate 180
+    compress
+    delaycompress
+    notifempty
+    create 0644 root root
+    sharedscripts
+    postrotate
+        # Supervisor 프로세스에 USR2 신호 전송 (로그 재오픈)
+        if [ -f /var/run/supervisord.pid ]; then
+            kill -USR2 `cat /var/run/supervisord.pid`
+        fi
+    endscript
+}
+
+# Node.js 개발 서버 로그
+/.logs/node/*.log {
+    daily
+    missingok
+    rotate 90
+    compress
+    delaycompress
+    notifempty
+    create 0644 node node
+}
+
+# Certbot 로그
+/.logs/certbot/*.log {
+    weekly
+    missingok
+    rotate 52
+    compress
+    delaycompress
+    notifempty
+    create 0644 root root
+}

@@ -1,173 +1,166 @@
-# Makefile - 편의 명령어 모음
+# Makefile - Laravel 11 블로그 DevOps 명령어
+# 최적화된 버전 - 핵심 기능만 포함
 
-.PHONY: help dev-up dev-down dev-build dev-shell prod-up prod-down prod-deploy backup ssl-init
+.PHONY: help up down logs shell migrate test build clean status
+.DEFAULT_GOAL := help
 
-# 기본 명령어 - 도움말
+# 색상 코드
+GREEN=\033[0;32m
+YELLOW=\033[1;33m
+RED=\033[0;31m
+NC=\033[0m # No Color
+
+# 기본 명령어
 help: ## 사용 가능한 명령어 표시
-	@echo "Docker Laravel 11 light Blog 프로젝트 관리 명령어:"
+	@echo "$(GREEN)Laravel 11 블로그 DevOps 명령어$(NC)"
+	@echo "$(YELLOW)========================================$(NC)"
 	@echo ""
-	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-15s\033[0m %s\n", $1, $2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  $(GREEN)%-15s$(NC) %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@echo ""
+	@echo "$(YELLOW)📁 주요 스크립트:$(NC)"
+	@echo "  $(GREEN).scripts/deploy-flexible.sh$(NC)     환경변수 기반 자동 배포"
+	@echo "  $(GREEN).scripts/fix-wsl-permissions.sh$(NC) WSL 권한 문제 해결"
+	@echo "  $(GREEN).scripts/clean-project.sh$(NC)       프로젝트 정리"
 
-# 개발환경 명령어
-dev-up: ## 개발환경 시작
-    docker-compose -f docker-compose.dev.yml up -d
+# === 핵심 개발 환경 명령어 ===
+up: ## 개발환경 시작 (flexible 시스템)
+	@echo "$(GREEN)🚀 개발환경 시작 중...$(NC)"
+	@if [ -f ".scripts/deploy-flexible.sh" ]; then \
+		./.scripts/deploy-flexible.sh; \
+	else \
+		echo "$(RED)❌ deploy-flexible.sh 스크립트를 찾을 수 없습니다$(NC)"; \
+		echo "대체 명령어: docker-compose -f docker-compose.flexible.yml up -d"; \
+	fi
 
-dev-down: ## 개발환경 종료
-    docker-compose -f docker-compose.dev.yml down
+down: ## 개발환경 종료
+	@echo "$(YELLOW)🛑 개발환경 종료 중...$(NC)"
+	docker-compose -f docker-compose.flexible.yml down
 
-dev-build: ## 개발환경 이미지 빌드
-    docker-compose -f docker-compose.dev.yml build --no-cache
+logs: ## 실시간 로그 확인
+	docker-compose -f docker-compose.flexible.yml logs -f
 
-dev-shell: ## Laravel 컨테이너 접속
-    docker-compose -f docker-compose.dev.yml exec app bash
+shell: ## Laravel 컨테이너 접속
+	docker-compose -f docker-compose.flexible.yml exec app bash
 
-dev-logs: ## 개발환경 로그 확인
-    docker-compose -f docker-compose.dev.yml logs -f
+# === Laravel 개발 명령어 ===
+migrate: ## 마이그레이션 실행
+	docker-compose -f docker-compose.flexible.yml exec app php artisan migrate
 
-dev-install: ## Laravel 의존성 설치
-    docker-compose -f docker-compose.dev.yml exec app composer install
-    docker-compose -f docker-compose.dev.yml exec app npm install
+migrate-fresh: ## 마이그레이션 초기화 및 시드
+	docker-compose -f docker-compose.flexible.yml exec app php artisan migrate:fresh --seed
 
-dev-migrate: ## 개발환경 마이그레이션 실행
-    docker-compose -f docker-compose.dev.yml exec app php artisan migrate
+test: ## 테스트 실행
+	docker-compose -f docker-compose.flexible.yml exec app php artisan test
 
-dev-seed: ## 개발환경 시더 실행
-    docker-compose -f docker-compose.dev.yml exec app php artisan db:seed
+build: ## 프론트엔드 자산 빌드
+	docker-compose -f docker-compose.flexible.yml exec app npm run build
 
-dev-test: ## 개발환경 테스트 실행
-    docker-compose -f docker-compose.dev.yml exec app php artisan test
+dev-build: ## 프론트엔드 개발용 빌드
+	docker-compose -f docker-compose.flexible.yml exec app npm run dev
 
-dev-frontend: ## 프론트엔드 개발 서버 시작
-    docker-compose -f docker-compose.dev.yml --profile frontend up -d
+# === 편의 명령어 ===
+artisan: ## Artisan 명령어 실행 (예: make artisan CMD="make:controller Test")
+	@if [ -z "$(CMD)" ]; then \
+		echo "$(RED)사용법: make artisan CMD=\"명령어\"$(NC)"; \
+		echo "예시: make artisan CMD=\"make:controller TestController\""; \
+		exit 1; \
+	fi
+	docker-compose -f docker-compose.flexible.yml exec app php artisan $(CMD)
 
-# 프로덕션 환경 명령어
-prod-up: ## 프로덕션 환경 시작
-    docker-compose -f docker-compose.production.yml up -d
+composer: ## Composer 명령어 실행 (예: make composer CMD="require package")
+	@if [ -z "$(CMD)" ]; then \
+		echo "$(RED)사용법: make composer CMD=\"명령어\"$(NC)"; \
+		echo "예시: make composer CMD=\"require laravel/sanctum\""; \
+		exit 1; \
+	fi
+	docker-compose -f docker-compose.flexible.yml exec app composer $(CMD)
 
-prod-down: ## 프로덕션 환경 종료
-    docker-compose -f docker-compose.production.yml down
+npm: ## NPM 명령어 실행 (예: make npm CMD="install package")
+	@if [ -z "$(CMD)" ]; then \
+		echo "$(RED)사용법: make npm CMD=\"명령어\"$(NC)"; \
+		echo "예시: make npm CMD=\"install vue\""; \
+		exit 1; \
+	fi
+	docker-compose -f docker-compose.flexible.yml exec app npm $(CMD)
 
-prod-build: ## 프로덕션 이미지 빌드
-    docker-compose -f docker-compose.production.yml build --no-cache
+# === 유지보수 명령어 ===
+status: ## 컨테이너 상태 확인
+	@echo "$(GREEN)📊 컨테이너 상태:$(NC)"
+	docker-compose -f docker-compose.flexible.yml ps
 
-prod-deploy: ## 프로덕션 배포 (백업 포함)
-    @echo "프로덕션 배포 시작..."
-    ./scripts/deploy.sh
-
-prod-logs: ## 프로덕션 로그 확인
-    docker-compose -f docker-compose.production.yml logs -f
-
-prod-shell: ## 프로덕션 Laravel 컨테이너 접속
-    docker-compose -f docker-compose.production.yml exec app bash
-
-prod-optimize: ## Laravel 최적화 실행
-    docker-compose -f docker-compose.production.yml exec app php artisan optimize
-
-# SSL 관련 명령어
-ssl-init: ## SSL 인증서 초기 발급
-    docker-compose -f docker-compose.production.yml --profile ssl-init up certbot
-
-ssl-renew: ## SSL 인증서 갱신
-    ./scripts/ssl-renewal.sh
-
-# 백업 및 복원
-backup: ## 데이터베이스 백업
-    ./scripts/backup.sh
-
-backup-restore: ## 백업 복원 (파일명 지정 필요: make backup-restore FILE=backup.sql.gz)
-    @if [ -z "$(FILE)" ]; then \
-        echo "사용법: make backup-restore FILE=backup_filename.sql.gz"; \
-        exit 1; \
-    fi
-    @echo "백업 복원 중: $(FILE)"
-    gunzip -c .databases/backups/$(FILE) | docker-compose -f docker-compose.production.yml exec -T mariadb mysql -u root -p$(DB_ROOT_PASSWORD) $(DB_DATABASE)
-
-# 모니터링 및 유지보수
-monitor: ## 시스템 모니터링 실행
-    ./scripts/monitor.sh
-
-status: ## 모든 컨테이너 상태 확인
-    @echo "=== 개발환경 컨테이너 상태 ==="
-    docker-compose -f docker-compose.dev.yml ps 2>/dev/null || echo "개발환경이 실행되지 않음"
-    @echo ""
-    @echo "=== 프로덕션 컨테이너 상태 ==="
-    docker-compose -f docker-compose.production.yml ps 2>/dev/null || echo "프로덕션 환경이 실행되지 않음"
-
-clean: ## 사용하지 않는 Docker 리소스 정리
-    docker system prune -f
-    docker volume prune -f
+clean: ## Docker 리소스 정리
+	@echo "$(YELLOW)🧹 Docker 리소스 정리 중...$(NC)"
+	docker system prune -f
+	docker volume prune -f
 
 clean-all: ## 모든 Docker 리소스 정리 (위험!)
-    @echo "⚠️  모든 Docker 이미지, 컨테이너, 볼륨이 삭제됩니다!"
-    @echo "계속하려면 'yes'를 입력하세요:"
-    @read confirm && [ "$confirm" = "yes" ] || exit 1
-    docker system prune -a -f --volumes
+	@echo "$(RED)⚠️  모든 Docker 이미지, 컨테이너, 볼륨이 삭제됩니다!$(NC)"
+	@echo -n "계속하려면 'yes'를 입력하세요: "
+	@read confirm && [ "$$confirm" = "yes" ] || (echo "취소됨" && exit 1)
+	docker system prune -a -f --volumes
 
-# Laravel 관련 명령어
-artisan: ## Artisan 명령어 실행 (예: make artisan CMD="make:controller BlogController")
-    @if [ -z "$(CMD)" ]; then \
-        echo "사용법: make artisan CMD=\"명령어\""; \
-        echo "예시: make artisan CMD=\"make:controller BlogController\""; \
-        exit 1; \
-    fi
-    docker-compose -f docker-compose.dev.yml exec app php artisan $(CMD)
+# === 권한 관리 ===
+fix-permissions: ## WSL 권한 문제 해결
+	@echo "$(GREEN)🔧 WSL 권한 문제 해결 중...$(NC)"
+	@if [ -f ".scripts/fix-wsl-permissions.sh" ]; then \
+		./.scripts/fix-wsl-permissions.sh; \
+	else \
+		echo "$(RED)❌ fix-wsl-permissions.sh 스크립트를 찾을 수 없습니다$(NC)"; \
+	fi
 
-composer: ## Composer 명령어 실행 (예: make composer CMD="require package-name")
-    @if [ -z "$(CMD)" ]; then \
-        echo "사용법: make composer CMD=\"명령어\""; \
-        echo "예시: make composer CMD=\"require laravel/sanctum\""; \
-        exit 1; \
-    fi
-    docker-compose -f docker-compose.dev.yml exec app composer $(CMD)
+clean-project: ## 프로젝트 전체 정리
+	@echo "$(GREEN)🧹 프로젝트 정리 중...$(NC)"
+	@if [ -f ".scripts/clean-project.sh" ]; then \
+		./.scripts/clean-project.sh; \
+	else \
+		echo "$(RED)❌ clean-project.sh 스크립트를 찾을 수 없습니다$(NC)"; \
+	fi
 
-npm: ## NPM 명령어 실행 (예: make npm CMD="install package-name")
-    @if [ -z "$(CMD)" ]; then \
-        echo "사용법: make npm CMD=\"명령어\""; \
-        echo "예시: make npm CMD=\"install vue\""; \
-        exit 1; \
-    fi
-    docker-compose -f docker-compose.dev.yml exec app npm $(CMD)
+# === 초기화 명령어 ===
+init: ## 프로젝트 초기 설정
+	@echo "$(GREEN)🎯 프로젝트 초기 설정 시작...$(NC)"
+	@if [ ! -f ".env.docker" ]; then \
+		echo "$(RED)❌ .env.docker 파일이 필요합니다!$(NC)"; \
+		exit 1; \
+	fi
+	make up
+	@echo "$(YELLOW)⏳ 컨테이너 시작 대기 중... (10초)$(NC)"
+	sleep 10
+	docker-compose -f docker-compose.flexible.yml exec app composer install
+	docker-compose -f docker-compose.flexible.yml exec app npm install
+	docker-compose -f docker-compose.flexible.yml exec app php artisan key:generate
+	make migrate
+	make build
+	@echo "$(GREEN)✅ 프로젝트 초기 설정 완료!$(NC)"
+	@echo "$(GREEN)🌐 http://localhost:8080 에서 확인하세요$(NC)"
 
-# 설정 및 초기화
-init-dev: ## 개발환경 초기 설정
-    @echo "개발환경 초기 설정 시작..."
-    cp .env.dev.example .env.dev 2>/dev/null || echo ".env.dev.example 파일이 없습니다."
-    make dev-build
-    make dev-up
-    sleep 10
-    make dev-install
-    docker-compose -f docker-compose.dev.yml exec app php artisan key:generate
-    make dev-migrate
-    @echo "개발환경 설정 완료!"
-    @echo "http://localhost:8080 에서 확인하세요."
+reset: ## 개발환경 완전 재설정
+	@echo "$(YELLOW)🔄 개발환경 완전 재설정 중...$(NC)"
+	make down
+	docker-compose -f docker-compose.flexible.yml down -v
+	make init
 
-init-prod: ## 프로덕션 환경 초기 설정
-    @echo "프로덕션 환경 초기 설정 시작..."
-    @if [ ! -f .env.production ]; then \
-        echo "❌ .env.production 파일이 필요합니다!"; \
-        echo "   .env.production.example을 복사하여 설정하세요."; \
-        exit 1; \
-    fi
-    make ssl-init
-    make prod-build
-    make prod-up
-    sleep 30
-    docker-compose -f docker-compose.production.yml exec app php artisan migrate --force
-    make prod-optimize
-    @echo "프로덕션 환경 설정 완료!"
+# === 백업 ===
+backup: ## 데이터베이스 백업
+	@echo "$(GREEN)💾 데이터베이스 백업 중...$(NC)"
+	@if [ -f ".scripts/backup.sh" ]; then \
+		./.scripts/backup.sh; \
+	else \
+		echo "$(RED)❌ backup.sh 스크립트를 찾을 수 없습니다$(NC)"; \
+	fi
 
-# 개발 워크플로우
-dev-reset: ## 개발환경 완전 재설정
-    make dev-down
-    docker-compose -f docker-compose.dev.yml down -v
-    make dev-build
-    make init-dev
-
-# 보안 및 업데이트
-security-check: ## 보안 취약점 체크
-    docker-compose -f docker-compose.dev.yml exec app composer audit
-    docker-compose -f docker-compose.dev.yml exec app npm audit
-
-update-deps: ## 의존성 업데이트
-    docker-compose -f docker-compose.dev.yml exec app composer update
-    docker-compose -f docker-compose.dev.yml exec app npm update
+# === 정보 ===
+info: ## 프로젝트 정보 출력
+	@echo "$(GREEN)📋 Laravel 11 블로그 프로젝트 정보$(NC)"
+	@echo "$(YELLOW)====================================$(NC)"
+	@echo "프로젝트: 초경량 Laravel 11 통합 웹앱 블로그"
+	@echo "목표: 1GB 메모리 이하 환경에서 안정적 동작"
+	@echo "아키텍처: Frontend + Backend 통합"
+	@echo ""
+	@echo "$(GREEN)주요 URL:$(NC)"
+	@echo "  블로그 메인: http://localhost:8080"
+	@echo "  관리자: http://localhost:8080/admin"
+	@echo ""
+	@echo "$(GREEN)개발 가이드:$(NC)"
+	@echo "  CLAUDE.md - 프로젝트 개발 가이드"
+	@echo "  docs/prd.md - 제품 요구사항 문서"
