@@ -16,8 +16,15 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // 소셜 로그인 시 null 가능
+            $table->enum('role', ['admin', 'editor'])->default('admin'); // 관리자, 편집자
+            $table->string('avatar', 500)->nullable(); // 프로필 이미지
+            $table->text('bio')->nullable(); // 자기소개
+            $table->string('provider', 50)->nullable(); // 소셜 로그인 제공자 (google, apple, naver, kakao)
+            $table->string('provider_id')->nullable(); // 소셜 로그인 고유 ID
+            $table->text('provider_token')->nullable(); // 소셜 로그인 액세스 토큰
             $table->rememberToken();
+            $table->timestamp('last_login_at')->nullable();
             $table->timestamps();
         });
 

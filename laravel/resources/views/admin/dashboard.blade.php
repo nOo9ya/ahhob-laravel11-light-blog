@@ -1,16 +1,23 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Dashboard')
+@section('title', '대시보드')
 
 @section('breadcrumb')
     <nav class="flex" aria-label="Breadcrumb">
         <ol role="list" class="flex items-center space-x-4">
             <li>
                 <div class="flex items-center">
-                    <svg class="h-5 w-5 flex-shrink-0 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-                    </svg>
-                    <span class="ml-2 text-sm font-medium text-gray-900 dark:text-white">Dashboard</span>
+                    <a href="{{ route('admin.dashboard') }}" class="text-gray-400 hover:text-gray-500">
+                        <svg class="h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+                        </svg>
+                        <span class="sr-only">홈</span>
+                    </a>
+                </div>
+            </li>
+            <li>
+                <div class="flex items-center">
+                    <span class="text-gray-500 text-sm font-medium">대시보드</span>
                 </div>
             </li>
         </ol>
@@ -18,267 +25,329 @@
 @endsection
 
 @section('content')
-    <!-- Page header -->
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold leading-7 text-gray-900 dark:text-white sm:truncate sm:text-3xl sm:tracking-tight">
-            Dashboard
-        </h1>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Welcome back! Here's an overview of your blog's performance.
-        </p>
-    </div>
-
-    <!-- Stats Overview -->
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        <!-- Total Posts -->
-        <div class="relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 p-6 shadow ring-1 ring-gray-900/5 dark:ring-gray-700">
-            <div>
-                <div class="absolute rounded-full bg-primary-100 dark:bg-primary-900/20 p-3">
-                    <svg class="h-6 w-6 text-primary-600 dark:text-primary-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                    </svg>
-                </div>
-                <div class="ml-16">
-                    <p class="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">Total Posts</p>
-                    <p class="text-2xl font-semibold leading-10 text-gray-900 dark:text-white">24</p>
-                </div>
-            </div>
-            <div class="mt-4 flex items-center">
-                <div class="flex items-center text-sm text-green-600 dark:text-green-400">
-                    <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 010 .158l3.444-3.445M21.75 9.75l-3.444 3.445" />
-                    </svg>
-                    +12%
-                </div>
-                <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">from last month</span>
-            </div>
-        </div>
-
-        <!-- Published Posts -->
-        <div class="relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 p-6 shadow ring-1 ring-gray-900/5 dark:ring-gray-700">
-            <div>
-                <div class="absolute rounded-full bg-green-100 dark:bg-green-900/20 p-3">
-                    <svg class="h-6 w-6 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-                <div class="ml-16">
-                    <p class="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">Published</p>
-                    <p class="text-2xl font-semibold leading-10 text-gray-900 dark:text-white">18</p>
-                </div>
-            </div>
-            <div class="mt-4 flex items-center">
-                <div class="flex items-center text-sm text-green-600 dark:text-green-400">
-                    <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 010 .158l3.444-3.445M21.75 9.75l-3.444 3.445" />
-                    </svg>
-                    +8%
-                </div>
-                <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">from last month</span>
-            </div>
-        </div>
-
-        <!-- Draft Posts -->
-        <div class="relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 p-6 shadow ring-1 ring-gray-900/5 dark:ring-gray-700">
-            <div>
-                <div class="absolute rounded-full bg-yellow-100 dark:bg-yellow-900/20 p-3">
-                    <svg class="h-6 w-6 text-yellow-600 dark:text-yellow-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                    </svg>
-                </div>
-                <div class="ml-16">
-                    <p class="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">Drafts</p>
-                    <p class="text-2xl font-semibold leading-10 text-gray-900 dark:text-white">6</p>
-                </div>
-            </div>
-            <div class="mt-4 flex items-center">
-                <div class="flex items-center text-sm text-yellow-600 dark:text-yellow-400">
-                    <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21l-7.5-7.5" />
-                    </svg>
-                    -2
-                </div>
-                <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">from last week</span>
-            </div>
-        </div>
-
-        <!-- Categories -->
-        <div class="relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 p-6 shadow ring-1 ring-gray-900/5 dark:ring-gray-700">
-            <div>
-                <div class="absolute rounded-full bg-purple-100 dark:bg-purple-900/20 p-3">
-                    <svg class="h-6 w-6 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 01-1.125-1.125v-3.75zM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-8.25zM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25A1.125 1.125 0 013.75 18.375v-2.25z" />
-                    </svg>
-                </div>
-                <div class="ml-16">
-                    <p class="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">Categories</p>
-                    <p class="text-2xl font-semibold leading-10 text-gray-900 dark:text-white">8</p>
-                </div>
-            </div>
-            <div class="mt-4 flex items-center">
-                <div class="flex items-center text-sm text-purple-600 dark:text-purple-400">
-                    <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 010 .158l3.444-3.445M21.75 9.75l-3.444 3.445" />
-                    </svg>
-                    +1
-                </div>
-                <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">new this month</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <!-- Recent Posts -->
-        <div class="bg-white dark:bg-gray-800 shadow ring-1 ring-gray-900/5 dark:ring-gray-700 rounded-lg overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Posts</h3>
-                    <a href="#" class="text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors">
-                        View all
-                    </a>
-                </div>
-            </div>
-            <div class="flow-root">
-                <ul role="list" class="-my-5 divide-y divide-gray-200 dark:divide-gray-700">
-                    <li class="px-6 py-4">
-                        <div class="flex items-center space-x-4">
-                            <div class="flex-shrink-0">
-                                <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center">
-                                    <span class="text-sm font-medium text-white">LP</span>
-                                </div>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                    Laravel Performance Tips
-                                </p>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">
-                                    Published • 2 days ago
-                                </p>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <span class="inline-flex items-center rounded-full bg-green-100 dark:bg-green-900/20 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:text-green-400">
-                                    Published
-                                </span>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="px-6 py-4">
-                        <div class="flex items-center space-x-4">
-                            <div class="flex-shrink-0">
-                                <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-blue-400 to-indigo-400 flex items-center justify-center">
-                                    <span class="text-sm font-medium text-white">TC</span>
-                                </div>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                    Tailwind CSS Best Practices
-                                </p>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">
-                                    Draft • 1 hour ago
-                                </p>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <span class="inline-flex items-center rounded-full bg-yellow-100 dark:bg-yellow-900/20 px-2.5 py-0.5 text-xs font-medium text-yellow-800 dark:text-yellow-400">
-                                    Draft
-                                </span>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="px-6 py-4">
-                        <div class="flex items-center space-x-4">
-                            <div class="flex-shrink-0">
-                                <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-green-400 to-teal-400 flex items-center justify-center">
-                                    <span class="text-sm font-medium text-white">VJ</span>
-                                </div>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                    Vue.js 3 Composition API
-                                </p>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">
-                                    Published • 5 days ago
-                                </p>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <span class="inline-flex items-center rounded-full bg-green-100 dark:bg-green-900/20 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:text-green-400">
-                                    Published
-                                </span>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="px-6 py-4">
-                        <div class="flex items-center space-x-4">
-                            <div class="flex-shrink-0">
-                                <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-orange-400 to-red-400 flex items-center justify-center">
-                                    <span class="text-sm font-medium text-white">RS</span>
-                                </div>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                    React Server Components
-                                </p>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">
-                                    Draft • 3 days ago
-                                </p>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <span class="inline-flex items-center rounded-full bg-yellow-100 dark:bg-yellow-900/20 px-2.5 py-0.5 text-xs font-medium text-yellow-800 dark:text-yellow-400">
-                                    Draft
-                                </span>
-                            </div>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="bg-white dark:bg-gray-800 shadow ring-1 ring-gray-900/5 dark:ring-gray-700 rounded-lg overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Quick Actions</h3>
-            </div>
-            <div class="p-6">
-                <div class="space-y-4">
-                    <a href="#" 
-                       class="group relative block w-full rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 p-6 text-center hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors">
-                        <svg class="mx-auto h-8 w-8 text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    <!-- 환영 메시지 -->
+    <div class="bg-white overflow-hidden shadow rounded-lg mb-6">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="h-10 w-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
                         </svg>
-                        <span class="mt-2 block text-sm font-semibold text-gray-900 dark:text-white">Create New Post</span>
-                        <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Write and publish a new blog post</span>
-                    </a>
+                    </div>
+                </div>
+                <div class="ml-5">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        환영합니다, {{ Auth::user()->name ?? '관리자' }}님!
+                    </h3>
+                    <p class="text-sm text-gray-500">
+                        오늘도 멋진 콘텐츠를 만들어보세요. 최근 활동과 통계를 확인하실 수 있습니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <a href="#" 
-                           class="group flex flex-col items-center rounded-lg border border-gray-200 dark:border-gray-600 p-4 text-center hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors">
-                            <svg class="h-6 w-6 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 01-1.125-1.125v-3.75zM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-8.25zM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25A1.125 1.125 0 013.75 18.375v-2.25z" />
+    <!-- 통계 카드 그리드 -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+        <!-- 총 포스트 수 -->
+        <div class="bg-white overflow-hidden shadow-sm ring-1 ring-gray-900/5 rounded-lg">
+            <div class="p-6">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                             </svg>
-                            <span class="mt-2 text-xs font-medium text-gray-900 dark:text-white">Categories</span>
-                        </a>
+                        </div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">총 포스트</dt>
+                            <dd class="text-2xl font-bold text-gray-900">
+                                {{ $stats['total_posts'] ?? 0 }}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-sm text-gray-500">
+                        전체 작성된 포스트 수
+                    </div>
+                </div>
+            </div>
+        </div>
 
-                        <a href="#" 
-                           class="group flex flex-col items-center rounded-lg border border-gray-200 dark:border-gray-600 p-4 text-center hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors">
-                            <svg class="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <!-- 발행된 포스트 수 -->
+        <div class="bg-white overflow-hidden shadow-sm ring-1 ring-gray-900/5 rounded-lg">
+            <div class="p-6">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center">
+                            <svg class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">발행된 포스트</dt>
+                            <dd class="text-2xl font-bold text-gray-900">
+                                {{ $stats['published_posts'] ?? 0 }}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-sm text-gray-500">
+                        현재 공개된 포스트 수
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 카테고리 수 -->
+        <div class="bg-white overflow-hidden shadow-sm ring-1 ring-gray-900/5 rounded-lg">
+            <div class="p-6">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <svg class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />
                             </svg>
-                            <span class="mt-2 text-xs font-medium text-gray-900 dark:text-white">Tags</span>
-                        </a>
-                    </div>
-
-                    <a href="#" 
-                       class="group flex items-center rounded-lg border border-gray-200 dark:border-gray-600 p-4 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors">
-                        <svg class="h-6 w-6 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z" />
-                        </svg>
-                        <div class="ml-4">
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">Theme Customization</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">Customize your blog's appearance</p>
                         </div>
-                    </a>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">카테고리</dt>
+                            <dd class="text-2xl font-bold text-gray-900">
+                                {{ $stats['total_categories'] ?? 0 }}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-sm text-gray-500">
+                        생성된 카테고리 수
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 태그 수 -->
+        <div class="bg-white overflow-hidden shadow-sm ring-1 ring-gray-900/5 rounded-lg">
+            <div class="p-6">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                            <svg class="h-5 w-5 text-orange-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">태그</dt>
+                            <dd class="text-2xl font-bold text-gray-900">
+                                {{ $stats['total_tags'] ?? 0 }}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-sm text-gray-500">
+                        생성된 태그 수
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- 빠른 작업 섹션 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- 빠른 작업 버튼 -->
+        <div>
+            <h3 class="text-lg font-medium text-gray-900 mb-4">빠른 작업</h3>
+            <div class="space-y-3">
+                <a href="{{ route('admin.posts.create') }}" 
+                   class="relative block w-full rounded-lg border border-gray-200 p-6 hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="text-sm font-medium text-gray-900">새 포스트 작성</h4>
+                            <p class="text-sm text-gray-500">새로운 블로그 포스트를 작성하세요</p>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="{{ route('admin.categories.index') }}" 
+                   class="relative block w-full rounded-lg border border-gray-200 p-6 hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="text-sm font-medium text-gray-900">카테고리 관리</h4>
+                            <p class="text-sm text-gray-500">포스트 카테고리를 생성하고 관리하세요</p>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="{{ route('admin.tags.index') }}" 
+                   class="relative block w-full rounded-lg border border-gray-200 p-6 hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-orange-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="text-sm font-medium text-gray-900">태그 관리</h4>
+                            <p class="text-sm text-gray-500">포스트 태그를 생성하고 관리하세요</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- 시스템 정보 -->
+        <div>
+            <h3 class="text-lg font-medium text-gray-900 mb-4">시스템 정보</h3>
+            <div class="bg-white rounded-lg border border-gray-200 p-6">
+                <dl class="space-y-4">
+                    <div class="flex justify-between">
+                        <dt class="text-sm font-medium text-gray-500">Laravel 버전</dt>
+                        <dd class="text-sm text-gray-900">{{ app()->version() }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-sm font-medium text-gray-500">PHP 버전</dt>
+                        <dd class="text-sm text-gray-900">{{ PHP_VERSION }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-sm font-medium text-gray-500">환경</dt>
+                        <dd class="text-sm text-gray-900">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                {{ app()->environment() === 'production' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                                {{ ucfirst(app()->environment()) }}
+                            </span>
+                        </dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-sm font-medium text-gray-500">디버그 모드</dt>
+                        <dd class="text-sm text-gray-900">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                {{ config('app.debug') ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800' }}">
+                                {{ config('app.debug') ? '활성화됨' : '비활성화됨' }}
+                            </span>
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- 최근 포스트 목록 -->
+    <div>
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-medium text-gray-900">최근 포스트</h3>
+            <a href="{{ route('admin.posts.index') }}" class="text-sm font-medium text-blue-600 hover:text-blue-500">
+                전체 보기 →
+            </a>
+        </div>
+        
+        <div class="bg-white shadow-sm ring-1 ring-gray-900/5 rounded-lg overflow-hidden">
+            @if(isset($recentPosts) && $recentPosts->count() > 0)
+                <ul class="divide-y divide-gray-200">
+                    @foreach($recentPosts as $post)
+                    <li>
+                        <a href="{{ route('admin.posts.edit', $post) }}" class="block hover:bg-gray-50 px-6 py-4 transition-colors duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">
+                                        {{ $post->title }}
+                                    </p>
+                                    <p class="text-sm text-gray-500 mt-1">
+                                        {{ $post->category->name ?? '미분류' }} • {{ $post->created_at->diffForHumans() }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center space-x-2 ml-4">
+                                    @if($post->status === 'published')
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            발행됨
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            초안
+                                        </span>
+                                    @endif
+                                    <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                    @endforeach
+                </ul>
+            @else
+                <div class="px-6 py-12 text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h4.125M8.25 8.25V6.108" />
+                    </svg>
+                    <h3 class="mt-4 text-sm font-medium text-gray-900">아직 포스트가 없습니다</h3>
+                    <p class="mt-2 text-sm text-gray-500">첫 번째 포스트를 작성해보세요!</p>
+                    <div class="mt-6">
+                        <a href="{{ route('admin.posts.create') }}" 
+                           class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                            새 포스트 작성
+                        </a>
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
 @endsection
+
+@push('scripts')
+<script>
+// 대시보드 인터랙션
+document.addEventListener('DOMContentLoaded', function() {
+    // 통계 카드 호버 효과
+    const statCards = document.querySelectorAll('.bg-white.overflow-hidden.shadow-sm');
+    statCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.classList.add('transform', 'scale-105', 'transition-transform', 'duration-200');
+        });
+        card.addEventListener('mouseleave', function() {
+            this.classList.remove('transform', 'scale-105');
+        });
+    });
+
+    // 빠른 작업 버튼 클릭 효과
+    const quickActions = document.querySelectorAll('a[href*="admin"]');
+    quickActions.forEach(action => {
+        action.addEventListener('click', function(e) {
+            // 간단한 로딩 효과
+            const loader = document.createElement('div');
+            loader.className = 'fixed top-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+            loader.textContent = '이동 중...';
+            document.body.appendChild(loader);
+            
+            setTimeout(() => {
+                document.body.removeChild(loader);
+            }, 2000);
+        });
+    });
+});
+</script>
+@endpush

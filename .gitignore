@@ -1,6 +1,7 @@
 # Docker-related data volumes
-!/.data
+/.data
 /.logs
+/docs
 
 # IDE and editor configuration
 /.fleet

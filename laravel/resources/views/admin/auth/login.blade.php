@@ -1,208 +1,315 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50 dark:bg-gray-950">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-white">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Admin Login | {{ config('app.name', 'Laravel Blog') }}</title>
+    <title>관리자 로그인 | {{ config('app.name', 'Laravel Blog') }}</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full bg-gray-50 dark:bg-gray-950 transition-colors duration-200">
-    <div class="flex min-h-full items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-        <div class="w-full max-w-md space-y-8">
-            <!-- Header -->
+<body class="h-full bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div class="min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+        <div class="sm:mx-auto sm:w-full sm:max-w-md">
+            <!-- 로고 및 타이틀 -->
             <div class="text-center">
-                <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/20">
-                    <svg class="h-8 w-8 text-primary-600 dark:text-primary-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <div class="mx-auto h-12 w-12 bg-blue-600 rounded-xl flex items-center justify-center">
+                    <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                     </svg>
                 </div>
-                <h1 class="mt-6 text-3xl font-bold tracking-tight text-gray-900 dark:text-white">Admin Login</h1>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                    Sign in to your admin account to manage your blog
+                <h2 class="mt-6 text-3xl font-bold tracking-tight text-gray-900">
+                    관리자 로그인
+                </h2>
+                <p class="mt-2 text-sm text-gray-600">
+                    블로그 관리 시스템에 접속하세요
                 </p>
+                {{-- 보안 알림 메시지 (CAPTCHA 필요 시 표시) --}}
+                @if(isset($failureCount))
+                    <div class="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div class="flex items-center justify-center">
+                            <svg class="w-5 h-5 text-amber-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            <p class="text-sm text-amber-800 font-medium">{{ $failureCount }}</p>
+                        </div>
+                    </div>
+                @endif
             </div>
+        </div>
 
-            <!-- Login Form -->
-            <form class="mt-8 space-y-6" action="#" method="POST">
-                @csrf
-                <div class="space-y-4 rounded-md">
-                    <!-- Email Field -->
+        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow-xl ring-1 ring-gray-900/5 sm:rounded-lg sm:px-10">
+                <!-- 로그인 폼 -->
+                <form class="space-y-6" action="{{ route('admin.login') }}" method="POST">
+                    @csrf
+
+                    <!-- 이메일 필드 -->
                     <div>
-                        <label for="email" class="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                            Email address
+                        <label for="email" class="block text-sm font-medium text-gray-900">
+                            이메일 주소
                         </label>
                         <div class="mt-2">
-                            <input id="email" 
-                                   name="email" 
-                                   type="email" 
-                                   autocomplete="email" 
-                                   required 
-                                   class="block w-full rounded-md border-0 py-2.5 px-3 text-gray-900 dark:text-white bg-white dark:bg-gray-800 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-primary-600 dark:focus:ring-primary-500 sm:text-sm sm:leading-6 transition-colors"
-                                   placeholder="Enter your email"
-                                   value="{{ old('email') }}">
-                            @error('email')
-                                <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                            @enderror
+                            <input id="email"
+                                   name="email"
+                                   type="email"
+                                   autocomplete="email"
+                                   required
+                                   value="{{ old('email') }}"
+                                   class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 @error('email') ring-red-500 @enderror"
+                                   placeholder="admin@example.com">
                         </div>
+                        @error('email')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <!-- Password Field -->
+                    <!-- 비밀번호 필드 -->
                     <div>
-                        <div class="flex items-center justify-between">
-                            <label for="password" class="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                                Password
-                            </label>
-                            <div class="text-sm">
-                                <a href="#" class="font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300 transition-colors">
-                                    Forgot password?
-                                </a>
-                            </div>
+                        <label for="password" class="block text-sm font-medium text-gray-900">
+                            비밀번호
+                        </label>
+                        <div class="mt-2">
+                            <input id="password"
+                                   name="password"
+                                   type="password"
+                                   autocomplete="current-password"
+                                   required
+                                   class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 @error('password') ring-red-500 @enderror"
+                                   placeholder="••••••••">
                         </div>
-                        <div class="mt-2" id="password-field">
-                            <div class="relative">
-                                <input type="password" 
-                                       id="password" 
-                                       name="password" 
-                                       autocomplete="current-password" 
-                                       required 
-                                       class="block w-full rounded-md border-0 py-2.5 px-3 pr-10 text-gray-900 dark:text-white bg-white dark:bg-gray-800 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-primary-600 dark:focus:ring-primary-500 sm:text-sm sm:leading-6 transition-colors"
-                                       placeholder="Enter your password">
-                                <button type="button" 
-                                        onclick="togglePasswordVisibility()"
-                                        class="absolute inset-y-0 right-0 flex items-center pr-3"
-                                        id="password-toggle">
-                                    <svg id="eye-open" class="h-5 w-5 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <svg id="eye-closed" class="h-5 w-5 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 hidden" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 11-4.243-4.243m4.242 4.242L9.88 9.88" />
-                                    </svg>
-                                </button>
-                            </div>
-                            @error('password')
-                                <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                            @enderror
-                        </div>
+                        @error('password')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <!-- Remember Me -->
+                    {{-- CAPTCHA 시스템 통합 (IP별 실패 횟수에 따라 조건부 표시) --}}
+                    @if(isset($showCaptcha) && $showCaptcha)
+                        <div class="captcha-section">
+                            {{-- CAPTCHA 섹션 제목 --}}
+                            <div class="flex items-center space-x-2 mb-3">
+                                <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                </svg>
+                                <h3 class="text-sm font-medium text-gray-900">보안 인증</h3>
+                            </div>
+                            
+                            {{-- CAPTCHA 컴포넌트 포함 --}}
+                            <x-captcha />
+                        </div>
+                    @endif
+
+                    <!-- 로그인 유지 체크박스 -->
                     <div class="flex items-center justify-between">
                         <div class="flex items-center">
-                            <input id="remember-me" 
-                                   name="remember" 
-                                   type="checkbox" 
-                                   class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-primary-600 focus:ring-primary-600 dark:focus:ring-primary-500 focus:ring-2">
-                            <label for="remember-me" class="ml-3 block text-sm leading-6 text-gray-900 dark:text-gray-300">
-                                Remember me
+                            <input id="remember"
+                                   name="remember"
+                                   type="checkbox"
+                                   class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600">
+                            <label for="remember" class="ml-2 block text-sm text-gray-900">
+                                로그인 상태 유지
                             </label>
+                        </div>
+
+                        <div class="text-sm">
+                            <a href="#" class="font-medium text-blue-600 hover:text-blue-500">
+                                비밀번호를 잊으셨나요?
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- 로그인 버튼 -->
+                    <div>
+                        <button type="submit"
+                                class="flex w-full justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition-colors duration-200">
+                            로그인
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 소셜 로그인 구분선 -->
+                <div class="mt-6">
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="px-2 bg-white text-gray-500">또는 소셜 계정으로 로그인</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Submit Button -->
-                <div>
-                    <button type="submit" 
-                            class="group relative flex w-full justify-center rounded-md bg-primary-600 py-2.5 px-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3">
-                            <svg class="h-5 w-5 text-primary-300 group-hover:text-primary-400" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
-                            </svg>
-                        </span>
-                        Sign in
-                    </button>
-                </div>
-            </form>
+                <!-- 소셜 로그인 버튼들 -->
+                <div class="mt-6 grid grid-cols-1 gap-3">
+                    <!-- 구글 로그인 버튼 -->
+                    <a href="{{ route('admin.social.redirect', 'google') }}"
+                       class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors duration-200">
+                        <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        Google로 계속하기
+                    </a>
 
-            <!-- Theme Toggle -->
-            <div class="text-center">
-                <button type="button" 
-                        class="inline-flex items-center gap-x-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
-                        onclick="toggleTheme()">
-                    <!-- Sun icon (show in dark mode) -->
-                    <svg class="h-4 w-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-                    </svg>
-                    <!-- Moon icon (show in light mode) -->
-                    <svg class="h-4 w-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-                    </svg>
-                    <span class="dark:hidden">Switch to dark mode</span>
-                    <span class="hidden dark:inline">Switch to light mode</span>
-                </button>
+                    <!-- 카카오 로그인 버튼 -->
+                    <a href="{{ route('admin.social.redirect', 'kakao') }}"
+                       class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-yellow-400 text-sm font-medium text-gray-900 hover:bg-yellow-500 transition-colors duration-200">
+                        <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="#000">
+                            <path d="M12 3C7.03 3 3 6.14 3 10.1c0 2.53 1.73 4.77 4.33 6.06l-.93 3.44c-.05.19.13.37.31.31l4.16-2.39c.38.04.77.07 1.16.07 4.97 0 8.97-3.14 8.97-7.1S16.97 3 12 3z"/>
+                        </svg>
+                        카카오로 계속하기
+                    </a>
+
+                    <!-- 네이버 로그인 버튼 -->
+                    <a href="{{ route('admin.social.redirect', 'naver') }}"
+                       class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-green-500 text-sm font-medium text-white hover:bg-green-600 transition-colors duration-200">
+                        <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="#fff">
+                            <path d="M16.273 12.845L7.376 0H0v24h7.727V11.155L16.624 24H24V0h-7.727v12.845z"/>
+                        </svg>
+                        네이버로 계속하기
+                    </a>
+                </div>
+
+                <!-- 에러 메시지 표시 -->
+                @if (session('error'))
+                    <div class="mt-4 rounded-md bg-red-50 p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-red-800">
+                                    {{ session('error') }}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                <!-- 성공 메시지 표시 -->
+                @if (session('success'))
+                    <div class="mt-4 rounded-md bg-green-50 p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.236 4.53L8.107 10.5a.75.75 0 00-1.214.882l2.5 3.5a.75.75 0 001.214 0l4-5.6z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-green-800">
+                                    {{ session('success') }}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
 
-            <!-- Footer -->
-            <div class="text-center text-xs text-gray-500 dark:text-gray-400">
-                <p>&copy; {{ date('Y') }} {{ config('app.name', 'Laravel Blog') }}. All rights reserved.</p>
+            <!-- 푸터 정보 -->
+            <div class="mt-8 text-center">
+                <p class="text-xs text-gray-500">
+                    {{ config('app.name') }} Admin Panel v1.0
+                </p>
+                <p class="mt-1 text-xs text-gray-400">
+                    보안을 위해 개인 정보를 안전하게 관리하세요
+                </p>
             </div>
         </div>
     </div>
 
-    <!-- Admin UI JavaScript for login page -->
+    {{-- 향상된 JavaScript 인터랙션 (CAPTCHA 포함) --}}
     <script>
-        // Initialize theme management for standalone login page
-        document.addEventListener('DOMContentLoaded', () => {
-            // Theme management
-            const savedTheme = localStorage.getItem('theme');
-            const systemPreference = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            const currentTheme = savedTheme || systemPreference;
-            
-            if (currentTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
+        // 폼 검증 (CAPTCHA 검증 포함)
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            // 기본 필드 검증
+            if (!email || !password) {
+                e.preventDefault();
+                alert('이메일과 비밀번호를 모두 입력해주세요.');
+                return;
             }
 
-            // Listen for system theme changes
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-                if (!localStorage.getItem('theme')) {
-                    if (e.matches) {
-                        document.documentElement.classList.add('dark');
-                    } else {
-                        document.documentElement.classList.remove('dark');
-                    }
+            // 이메일 형식 검증
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                e.preventDefault();
+                alert('올바른 이메일 형식을 입력해주세요.');
+                return;
+            }
+
+            // CAPTCHA 검증 (CAPTCHA가 표시된 경우에만)
+            const captchaAnswer = document.getElementById('captcha_answer');
+            if (captchaAnswer) {
+                if (!captchaAnswer.value) {
+                    e.preventDefault();
+                    alert('보안 문제의 답을 입력해주세요.');
+                    captchaAnswer.focus();
+                    return;
+                }
+
+                // 숫자만 입력했는지 검증
+                if (!/^\d+$/.test(captchaAnswer.value)) {
+                    e.preventDefault();
+                    alert('보안 문제의 답은 숫자만 입력 가능합니다.');
+                    captchaAnswer.focus();
+                    return;
+                }
+            }
+        });
+
+        // Enter 키로 폼 제출
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const activeElement = document.activeElement;
+                // CAPTCHA refresh 버튼이 포커스된 상태가 아닐 때만 폼 제출
+                if (!activeElement.classList.contains('captcha-refresh')) {
+                    const form = document.querySelector('form');
+                    form.dispatchEvent(new Event('submit', {bubbles: true}));
+                }
+            }
+        });
+
+        // 포커스 시 에러 스타일 제거
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('focus', function() {
+                this.classList.remove('ring-red-500');
+                const errorMsg = this.parentElement.nextElementSibling;
+                if (errorMsg && errorMsg.classList.contains('text-red-600')) {
+                    errorMsg.style.display = 'none';
                 }
             });
         });
 
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            
-            if (isDark) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
+        // CAPTCHA refresh 기능 향상
+        document.addEventListener('DOMContentLoaded', function() {
+            const refreshBtn = document.querySelector('.captcha-refresh');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // 버튼 비활성화 및 로딩 상태 표시
+                    this.disabled = true;
+                    this.innerHTML = '<svg class="animate-spin h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+                    
+                    // 페이지 새로고침으로 새로운 CAPTCHA 생성
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                });
             }
-        }
-
-        function togglePasswordVisibility() {
-            const passwordInput = document.getElementById('password');
-            const eyeOpen = document.getElementById('eye-open');
-            const eyeClosed = document.getElementById('eye-closed');
-            
-            if (passwordInput && eyeOpen && eyeClosed) {
-                if (passwordInput.type === 'password') {
-                    passwordInput.type = 'text';
-                    eyeOpen.classList.add('hidden');
-                    eyeClosed.classList.remove('hidden');
-                } else {
-                    passwordInput.type = 'password';
-                    eyeOpen.classList.remove('hidden');
-                    eyeClosed.classList.add('hidden');
-                }
-            }
-        }
+        });
     </script>
 </body>
 </html>
